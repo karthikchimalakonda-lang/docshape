@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. Remove private data from documents and output before you post.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Code or CLI command, your schema, and the `docshape text` output if relevant.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Full error / traceback
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: docshape version
+      placeholder: docshape --version
+    validations:
+      required: true
+  - type: input
+    id: llm
+    attributes:
+      label: Provider and model
+      placeholder: anthropic:claude-opus-5-5
+  - type: input
+    id: env
+    attributes:
+      label: Python version and OS
+      placeholder: Python 3.12, Windows 11

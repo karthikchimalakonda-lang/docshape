@@ -12,8 +12,10 @@ from .providers import (
     get_provider,
     register_provider,
 )
+from .schemas import BUILTIN_SCHEMAS
 
 __all__ = [
+    "BUILTIN_SCHEMAS",
     "AnthropicProvider",
     "DocShapeError",
     "Document",

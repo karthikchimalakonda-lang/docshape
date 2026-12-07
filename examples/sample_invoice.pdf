@@ -1,0 +1,66 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Length 1155 >>
+stream
+BT /F1 11 Tf 50 780 Td (NORTHWIND TRADING CO.) Tj ET
+BT /F1 11 Tf 50 764 Td (42 Harbour Road, Chennai 600001, India) Tj ET
+BT /F1 11 Tf 50 748 Td (GSTIN: 33ABCDE1234F1Z5   Email: billing@northwind.example) Tj ET
+BT /F1 11 Tf 50 732 Td () Tj ET
+BT /F1 11 Tf 50 716 Td (TAX INVOICE) Tj ET
+BT /F1 11 Tf 50 700 Td (Invoice Number: NW-2026-0187) Tj ET
+BT /F1 11 Tf 50 684 Td (Invoice Date: 14 Nov 2026) Tj ET
+BT /F1 11 Tf 50 668 Td (Due Date: 14 Dec 2026) Tj ET
+BT /F1 11 Tf 50 652 Td (PO Reference: PO-88412) Tj ET
+BT /F1 11 Tf 50 636 Td () Tj ET
+BT /F1 11 Tf 50 620 Td (Bill To:) Tj ET
+BT /F1 11 Tf 50 604 Td (Contoso Retail Pvt Ltd) Tj ET
+BT /F1 11 Tf 50 588 Td (7 Lake View Street, Bengaluru 560001, India) Tj ET
+BT /F1 11 Tf 50 572 Td (GSTIN: 29PQRST6789K1Z2) Tj ET
+BT /F1 11 Tf 50 556 Td () Tj ET
+BT /F1 11 Tf 50 540 Td (Item                         Qty   Unit Price      Amount) Tj ET
+BT /F1 11 Tf 50 524 Td (Ergonomic Office Chair         4     8,500.00   34,000.00) Tj ET
+BT /F1 11 Tf 50 508 Td (Standing Desk \(Oak\)            2    21,000.00   42,000.00) Tj ET
+BT /F1 11 Tf 50 492 Td (USB-C Docking Station          6     4,250.00   25,500.00) Tj ET
+endstream
+endobj
+3 0 obj
+<< /Type /Page /Parent 6 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 2 0 R >>
+endobj
+4 0 obj
+<< /Length 450 >>
+stream
+BT /F1 11 Tf 50 780 Td (Subtotal:                                     101,500.00) Tj ET
+BT /F1 11 Tf 50 764 Td (IGST 18%:                                      18,270.00) Tj ET
+BT /F1 11 Tf 50 748 Td (Total Amount Due \(INR\):                       119,770.00) Tj ET
+BT /F1 11 Tf 50 732 Td () Tj ET
+BT /F1 11 Tf 50 716 Td (Payment Terms: Net 30. Bank transfer to Northwind Trading Co.) Tj ET
+BT /F1 11 Tf 50 700 Td (Thank you for your business.) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 6 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
+endobj
+7 0 obj
+<< /Type /Catalog /Pages 6 0 R >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000001286 00000 n 
+0000001412 00000 n 
+0000001913 00000 n 
+0000002039 00000 n 
+0000002102 00000 n 
+trailer
+<< /Size 8 /Root 7 0 R >>
+startxref
+2151
+%%EOF

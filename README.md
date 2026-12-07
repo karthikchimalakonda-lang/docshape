@@ -12,6 +12,11 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
 </p>
 
+<p align="center">
+  <img alt="docshape extracting a two-page invoice into validated JSON with evidence for every field" src="https://raw.githubusercontent.com/karthikchimalakonda-lang/docshape/main/docs/assets/demo.gif" width="760">
+  <br><sub>A real run on <a href="https://github.com/karthikchimalakonda-lang/docshape/blob/main/examples/sample_invoice.pdf">examples/sample_invoice.pdf</a> with Claude Opus 5.5: 12/12 fields grounded, 1 attempt, ~8 s. Regenerate with <code>scripts/make_demo_gif.py</code>.</sub>
+</p>
+
 ```python
 from docshape import extract
 

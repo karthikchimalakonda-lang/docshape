@@ -50,6 +50,25 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest --cov=docshape --cov-report=term-missing
 
+  ocr:
+    name: OCR engine (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e ".[ocr,dev]"
+      - name: Check the OCR extra installed (so the real-engine test cannot skip)
+        run: python -c "from docshape import ocr_available; assert ocr_available()"
+      - name: Run OCR tests with the real RapidOCR engine
+        run: pytest tests/test_ocr.py -v -rs
+
   build:
     name: Build distribution
     runs-on: ubuntu-latest

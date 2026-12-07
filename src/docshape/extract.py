@@ -14,6 +14,7 @@ from pydantic import BaseModel, ValidationError
 
 from .document import Document, Source, load_document
 from .errors import DocShapeError, DocumentLoadError, ExtractionError
+from .ocr import OCREngine, OCRMode
 from .prompt import SYSTEM_PROMPT, build_prompt, build_retry_prompt
 from .providers import LLMSpec, Provider, get_provider
 from .result import ExtractionResult, FieldEvidence
@@ -36,6 +37,8 @@ def extract(
     instructions: str | None = ...,
     max_retries: int = ...,
     max_chars: int = ...,
+    ocr: OCRMode = ...,
+    ocr_engine: OCREngine | None = ...,
 ) -> ExtractionResult[T]: ...
 
 
@@ -49,6 +52,8 @@ def extract(
     instructions: str | None = ...,
     max_retries: int = ...,
     max_chars: int = ...,
+    ocr: OCRMode = ...,
+    ocr_engine: OCREngine | None = ...,
 ) -> ExtractionResult[Any]: ...
 
 
@@ -61,6 +66,8 @@ def extract(
     instructions: str | None = None,
     max_retries: int = 2,
     max_chars: int = DEFAULT_MAX_CHARS,
+    ocr: OCRMode = "auto",
+    ocr_engine: OCREngine | None = None,
 ) -> ExtractionResult[Any]:
     """Extract validated, typed data from a document.
 
@@ -78,6 +85,9 @@ def extract(
             shows the model its validation errors.
         max_chars: Refuse documents longer than this many characters, instead
             of sending a truncated document. Use ``pages`` to narrow the input.
+        ocr: ``"auto"`` OCRs scanned pages and images when ``docshape[ocr]``
+            is installed; ``"always"`` OCRs every page; ``"never"`` turns OCR off.
+        ocr_engine: A custom OCR callable (Pillow image -> text).
 
     Returns:
         An :class:`ExtractionResult` whose ``data`` is an instance of ``schema``.
@@ -89,7 +99,7 @@ def extract(
     """
     started = time.perf_counter()
     model_cls = resolve_schema(schema)
-    doc = load_document(source, pages=pages)
+    doc = load_document(source, pages=pages, ocr=ocr, ocr_engine=ocr_engine)
     size = sum(len(p.text) for p in doc.pages)
     if size > max_chars:
         raise DocumentLoadError(
@@ -125,6 +135,7 @@ def extract(
                 evidence=evidence,
                 document=doc.name,
                 pages=[p.number for p in doc.pages],
+                ocr_pages=list(doc.ocr_pages),
                 provider=provider.name,
                 model=response.model or provider.model,
                 attempts=attempt,
@@ -229,7 +240,9 @@ def split_envelope(payload: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
 
 
 def _normalize(text: str) -> str:
-    return _SPACE.sub(" ", text).strip().casefold()
+    # Whitespace is dropped, not collapsed: OCR often loses or adds spaces
+    # ("Date:14Nov 2026"), and a quote must still match its source.
+    return _SPACE.sub("", text).casefold()
 
 
 def ground_evidence(

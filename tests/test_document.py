@@ -59,16 +59,19 @@ def test_missing_file() -> None:
 
 
 def test_unsupported_type(tmp_path: Path) -> None:
-    path = tmp_path / "image.png"
-    path.write_bytes(b"\x89PNG")
+    path = tmp_path / "letter.docx"
+    path.write_bytes(b"PK\x03\x04")
     with pytest.raises(DocumentLoadError, match="unsupported"):
         load_document(path)
 
 
-def test_empty_pdf_reports_scanned(tmp_path: Path) -> None:
+def test_empty_pdf_without_ocr_suggests_install(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("docshape.ocr.ocr_available", lambda: False)
     path = tmp_path / "scan.pdf"
     path.write_bytes(make_text_pdf([""]))
-    with pytest.raises(DocumentLoadError, match="no extractable text"):
+    with pytest.raises(DocumentLoadError, match=r"no extractable text.*docshape\[ocr\]"):
         load_document(path)
 
 

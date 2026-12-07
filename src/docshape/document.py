@@ -9,15 +9,18 @@ from __future__ import annotations
 
 import io
 import os
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
+from . import ocr as _ocr
 from .errors import DocumentLoadError
+from .ocr import IMAGE_SUFFIXES, OCREngine, OCRMode
 
 TEXT_SUFFIXES = {".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".xml", ".html", ".htm"}
 PDF_SUFFIXES = {".pdf"}
-SUPPORTED_SUFFIXES = TEXT_SUFFIXES | PDF_SUFFIXES
+SUPPORTED_SUFFIXES = TEXT_SUFFIXES | PDF_SUFFIXES | IMAGE_SUFFIXES
 
 PathLike = str | os.PathLike[str]
 
@@ -37,6 +40,8 @@ class Document:
     name: str
     pages: tuple[Page, ...]
     metadata: dict[str, str] = field(default_factory=dict)
+    ocr_pages: tuple[int, ...] = ()
+    """Numbers of the pages whose text came from OCR."""
 
     @property
     def text(self) -> str:
@@ -69,7 +74,12 @@ class Document:
                 f"{self.name!r} has {self.page_count} page(s); cannot select {missing}"
             )
         kept = tuple(p for p in self.pages if p.number in wanted)
-        return Document(name=self.name, pages=kept, metadata=dict(self.metadata))
+        return Document(
+            name=self.name,
+            pages=kept,
+            metadata=dict(self.metadata),
+            ocr_pages=tuple(n for n in self.ocr_pages if n in wanted),
+        )
 
     @classmethod
     def from_text(cls, text: str, name: str = "text") -> Document:
@@ -113,24 +123,36 @@ def load_document(
     *,
     name: str | None = None,
     pages: str | Sequence[int] | None = None,
+    ocr: OCRMode = "auto",
+    ocr_engine: OCREngine | None = None,
 ) -> Document:
-    """Load a PDF or text file (path or raw bytes) into a :class:`Document`.
+    """Load a PDF, image or text file (path or raw bytes) into a :class:`Document`.
 
     Args:
-        source: A file path, raw PDF bytes, or an existing ``Document``.
+        source: A file path, raw bytes, or an existing ``Document``.
         name: Display name. Defaults to the file name.
         pages: Optional page selection, for example ``"1-3"`` or ``[1, 2]``.
+        ocr: ``"auto"`` (default) OCRs scanned pages and images when the
+            ``docshape[ocr]`` extra is installed. ``"always"`` OCRs every page,
+            for PDFs whose text layer is garbled. ``"never"`` turns OCR off.
+        ocr_engine: A different OCR backend: any callable that takes a Pillow
+            image and returns its text. Defaults to the built-in RapidOCR.
 
     Raises:
         DocumentLoadError: The file is missing, unsupported, encrypted, or has
-            no extractable text (for example, a scanned PDF without OCR).
+            no extractable text even after OCR.
     """
+    mode = _ocr.check_mode(ocr)
+    images: Callable[[list[int]], dict[int, Any]] | None = None
+
     if isinstance(source, Document):
         doc = source
     elif isinstance(source, (bytes, bytearray)):
         data = bytes(source)
         if data.lstrip()[:5] == b"%PDF-":
-            doc = _load_pdf(data, name or "document.pdf")
+            doc, images = _load_pdf(data, name or "document.pdf")
+        elif _ocr.looks_like_image(data):
+            doc, images = _load_image(data, name or "image")
         else:
             doc = Document.from_text(data.decode("utf-8", errors="replace"), name or "document")
     else:
@@ -139,7 +161,9 @@ def load_document(
             raise DocumentLoadError(f"file not found: {path}")
         suffix = path.suffix.lower()
         if suffix in PDF_SUFFIXES:
-            doc = _load_pdf(path.read_bytes(), name or path.name)
+            doc, images = _load_pdf(path.read_bytes(), name or path.name)
+        elif suffix in IMAGE_SUFFIXES:
+            doc, images = _load_image(path.read_bytes(), name or path.name)
         elif suffix in TEXT_SUFFIXES:
             doc = Document.from_text(
                 path.read_text(encoding="utf-8", errors="replace"), name or path.name
@@ -149,15 +173,77 @@ def load_document(
             raise DocumentLoadError(f"unsupported file type {suffix!r}; supported: {supported}")
 
     doc = doc.select(pages)
+    if images is not None:
+        doc = _apply_ocr(doc, images, mode, ocr_engine)
     if not any(p.text.strip() for p in doc.pages):
-        raise DocumentLoadError(
-            f"{doc.name!r} has no extractable text. It may be a scanned image. "
-            "Run OCR first (for example `ocrmypdf in.pdf out.pdf`), then retry."
-        )
+        raise DocumentLoadError(_no_text_message(doc.name, images is not None, mode, ocr_engine))
     return doc
 
 
-def _load_pdf(data: bytes, name: str) -> Document:
+def _no_text_message(name: str, can_ocr: bool, mode: OCRMode, engine: OCREngine | None) -> str:
+    if not can_ocr:
+        return f"{name!r} has no text."
+    if mode == "never":
+        return f"{name!r} has no text layer and OCR is off. Use ocr='auto' or --ocr auto."
+    if engine is None and not _ocr.ocr_available():
+        return (
+            f"{name!r} has no extractable text. It looks like a scan or an image. "
+            f"Install OCR support and retry: {_ocr.INSTALL_HINT}"
+        )
+    return f"{name!r}: OCR found no text. Check the scan quality (aim for 200 DPI or more)."
+
+
+def _apply_ocr(
+    doc: Document,
+    images: Callable[[list[int]], dict[int, Any]],
+    mode: OCRMode,
+    engine: OCREngine | None,
+) -> Document:
+    if mode == "never":
+        return doc
+    targets = [p.number for p in doc.pages if mode == "always" or _ocr.needs_ocr(p.text)]
+    if not targets:
+        return doc
+    if engine is None:
+        if not _ocr.ocr_available():
+            if mode == "always":
+                raise DocumentLoadError(
+                    f"ocr='always' needs the optional extra: {_ocr.INSTALL_HINT}"
+                )
+            return doc
+        engine = _ocr.default_engine()
+
+    rendered = images(targets)
+    new_pages = []
+    used = []
+    for page in doc.pages:
+        if page.number in rendered:
+            try:
+                text = engine(rendered[page.number]).strip()
+            except DocumentLoadError:
+                raise
+            except Exception as exc:
+                raise DocumentLoadError(
+                    f"OCR failed on page {page.number} of {doc.name!r}: {exc}"
+                ) from exc
+            if mode == "always" or len(text) > len(page.text.strip()):
+                page = Page(number=page.number, text=text)
+                used.append(page.number)
+        new_pages.append(page)
+    return Document(
+        name=doc.name, pages=tuple(new_pages), metadata=dict(doc.metadata), ocr_pages=tuple(used)
+    )
+
+
+def _load_image(data: bytes, name: str) -> tuple[Document, Callable[[list[int]], dict[int, Any]]]:
+    frames = _ocr.open_images(data, name)
+    doc = Document(
+        name=name, pages=tuple(Page(number=i, text="") for i in range(1, len(frames) + 1))
+    )
+    return doc, lambda numbers: {n: frames[n - 1] for n in numbers}
+
+
+def _load_pdf(data: bytes, name: str) -> tuple[Document, Callable[[list[int]], dict[int, Any]]]:
     try:
         from pypdf import PdfReader
         from pypdf.errors import PdfReadError
@@ -182,4 +268,5 @@ def _load_pdf(data: bytes, name: str) -> Document:
         raise
     except (PdfReadError, ValueError, OSError) as exc:
         raise DocumentLoadError(f"could not read PDF {name!r}: {exc}") from exc
-    return Document(name=name, pages=pages, metadata=meta)
+    doc = Document(name=name, pages=pages, metadata=meta)
+    return doc, lambda numbers: _ocr.render_pdf_pages(data, numbers)

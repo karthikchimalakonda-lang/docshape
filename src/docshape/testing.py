@@ -2,7 +2,7 @@
 
 Example::
 
-    from docshape.testing import fake_llm, make_text_pdf
+    from docshape.testing import fake_llm, fake_ocr, make_scan, make_text_pdf
 
     pdf = make_text_pdf(["Invoice INV-1", "Total: 42.00"])
     llm = fake_llm({"data": {"total": 42.0}, "evidence": {}})
@@ -10,6 +10,7 @@ Example::
 
 from __future__ import annotations
 
+import io
 import json
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -64,6 +65,55 @@ def make_text_pdf(pages: Sequence[str]) -> bytes:
         xref_at,
     )
     return bytes(out)
+
+
+def make_scan(pages: Sequence[str], fmt: str = "PDF") -> bytes:
+    """Build an image-only document: each string is drawn as a picture of text.
+
+    The result has no text layer, like a scanned page or a phone photo, so it
+    exercises the OCR path. ``fmt`` is a Pillow format: ``"PDF"`` (one page
+    per string), ``"TIFF"`` (one frame per string), or a single-image format
+    such as ``"PNG"`` or ``"JPEG"`` (first string only). Needs Pillow.
+    """
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError as exc:  # pragma: no cover
+        raise ImportError('make_scan needs Pillow: pip install "docshape[ocr]"') from exc
+
+    font = ImageFont.load_default(size=34)
+    images = []
+    for text in pages:
+        img = Image.new("RGB", (1275, 1650), "white")
+        draw = ImageDraw.Draw(img)
+        for i, line in enumerate(text.splitlines()):
+            draw.text((90, 110 + i * 56), line, fill="black", font=font)
+        images.append(img)
+    out = io.BytesIO()
+    if fmt.upper() not in ("PDF", "TIFF"):
+        images[0].save(out, format=fmt.upper())
+    else:
+        images[0].save(
+            out, format=fmt.upper(), save_all=True, append_images=images[1:], resolution=150
+        )
+    return out.getvalue()
+
+
+def fake_ocr(*texts: str) -> Callable[[Any], str]:
+    """Return an OCR engine that returns the given texts in call order.
+
+    The last text repeats when the list runs out. The callable records each
+    image it receives in ``.images``.
+    """
+    if not texts:
+        raise ValueError("fake_ocr needs at least one text")
+    images: list[Any] = []
+
+    def _ocr(image: Any) -> str:
+        images.append(image)
+        return texts[min(len(images) - 1, len(texts) - 1)]
+
+    _ocr.images = images  # type: ignore[attr-defined]
+    return _ocr
 
 
 def fake_llm(*responses: dict[str, Any] | str) -> Callable[[str, str], str]:

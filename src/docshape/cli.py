@@ -12,9 +12,15 @@ from ._version import __version__
 from .document import SUPPORTED_SUFFIXES, load_document
 from .errors import DocShapeError
 from .extract import extract_many
+from .ocr import OCR_MODES
 from .schemas import BUILTIN_SCHEMAS, resolve_schema
 
 EXIT_OK, EXIT_ERROR, EXIT_USAGE, EXIT_REVIEW = 0, 1, 2, 3
+
+OCR_HELP = (
+    "auto: OCR scanned pages and images (needs docshape[ocr]); "
+    "always: OCR every page; never: off (default: auto)"
+)
 
 EPILOG = """\
 examples:
@@ -22,6 +28,7 @@ examples:
   docshape extract invoice.pdf -s invoice --llm anthropic:claude-haiku-5-5 -o out.json
   docshape extract ./inbox -s myschemas.py:PurchaseOrder -o ./out
   docshape extract scan.pdf -s receipt --llm ollama:llama3.2 --pages 1
+  docshape extract receipt_photo.jpg -s receipt          # OCR: pip install "docshape[ocr]"
   docshape text invoice.pdf --pages 1-2
   docshape schemas invoice
 """
@@ -38,7 +45,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
 
     ex = sub.add_parser("extract", help="extract structured data from documents")
-    ex.add_argument("inputs", nargs="+", help="files or folders (PDF, TXT, MD, CSV, HTML, ...)")
+    ex.add_argument(
+        "inputs", nargs="+", help="files or folders (PDF, PNG, JPG, TIFF, TXT, MD, HTML, ...)"
+    )
     ex.add_argument(
         "-s",
         "--schema",
@@ -53,6 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
         "ollama:llama3.2 (default: $DOCSHAPE_LLM or anthropic:claude-opus-5-5)",
     )
     ex.add_argument("-p", "--pages", help="pages to read, for example 1-3,5")
+    ex.add_argument("--ocr", choices=OCR_MODES, default="auto", help=OCR_HELP)
     ex.add_argument("-i", "--instructions", help="extra guidance for the model")
     ex.add_argument("--retries", type=int, default=2, help="retries on invalid output (default 2)")
     ex.add_argument("-c", "--concurrency", type=int, default=4, help="parallel documents")
@@ -71,6 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
     tx = sub.add_parser("text", help="print the text docshape sees, page by page")
     tx.add_argument("input")
     tx.add_argument("-p", "--pages")
+    tx.add_argument("--ocr", choices=OCR_MODES, default="auto", help=OCR_HELP)
 
     sc = sub.add_parser("schemas", help="list built-in schemas or print one as JSON Schema")
     sc.add_argument("name", nargs="?")
@@ -125,6 +136,7 @@ def _cmd_extract(args: argparse.Namespace) -> int:
         llm=args.llm,
         concurrency=args.concurrency,
         pages=args.pages,
+        ocr=args.ocr,
         instructions=args.instructions,
         max_retries=args.retries,
     )
@@ -167,9 +179,10 @@ def _cmd_extract(args: argparse.Namespace) -> int:
 
 
 def _cmd_text(args: argparse.Namespace) -> int:
-    doc = load_document(args.input, pages=args.pages)
+    doc = load_document(args.input, pages=args.pages, ocr=args.ocr)
     for page in doc.pages:
-        print(f"===== page {page.number} =====")
+        source = " (OCR)" if page.number in doc.ocr_pages else ""
+        print(f"===== page {page.number}{source} =====")
         print(page.text)
     return EXIT_OK
 

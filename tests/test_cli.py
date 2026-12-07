@@ -56,7 +56,7 @@ def test_extract_folder_to_folder(tmp_path: Path, capsys: pytest.CaptureFixture[
     inbox.mkdir()
     for name in ("a.pdf", "b.pdf"):
         (inbox / name).write_bytes(make_text_pdf(INVOICE_PAGES))
-    (inbox / "ignore.png").write_bytes(b"x")
+    (inbox / "ignore.docx").write_bytes(b"x")
     out = tmp_path / "out"
 
     code = main(["extract", str(inbox), "-s", "invoice", "--llm", "fake", "-o", str(out)])

@@ -23,7 +23,10 @@ Rules:
    - "quote": a short exact quote (under 120 characters), copied character for
      character from that page, that contains or supports the value.
    - "confidence": a number from 0 to 1 for how sure you are.
-7. Reply with one JSON object and nothing else. No markdown, no comments.
+7. Pages marked source="ocr" were read by OCR and may contain recognition
+   errors. Correct obvious errors in "data" (for example O for 0 in a number),
+   but copy the "quote" exactly as the OCR text shows it.
+8. Reply with one JSON object and nothing else. No markdown, no comments.
 
 Reply shape:
 {"data": {<object that matches the schema>},
@@ -35,7 +38,8 @@ def render_document(doc: Document) -> str:
     """Render pages with explicit page tags so the model can cite them."""
     parts = [f'<document name="{doc.name}">']
     for page in doc.pages:
-        parts.append(f'<page number="{page.number}">\n{page.text}\n</page>')
+        source = ' source="ocr"' if page.number in doc.ocr_pages else ""
+        parts.append(f'<page number="{page.number}"{source}>\n{page.text}\n</page>')
     parts.append("</document>")
     return "\n".join(parts)
 

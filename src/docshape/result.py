@@ -57,6 +57,7 @@ class ExtractionResult(Generic[T]):
     input_tokens: int = 0
     output_tokens: int = 0
     elapsed_seconds: float = 0.0
+    ocr_pages: list[int] = field(default_factory=list)
     raw_output: str = field(default="", repr=False)
 
     @property
@@ -91,6 +92,7 @@ class ExtractionResult(Generic[T]):
             "meta": {
                 "document": self.document,
                 "pages": self.pages,
+                "ocr_pages": self.ocr_pages,
                 "provider": self.provider,
                 "model": self.model,
                 "attempts": self.attempts,

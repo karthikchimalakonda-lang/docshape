@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Built-in OCR for scanned PDFs and images (PNG, JPEG, TIFF, BMP, WebP). Install with `pip install "docshape[ocr]"`. It runs locally with RapidOCR on ONNX Runtime, with no system packages and no cloud calls.
+- `ocr="auto" | "always" | "never"` on `load_document()`, `extract()` and `extract_many()`, and `--ocr` on the CLI. In `auto` mode, only pages without a text layer are OCRed, and only the selected pages.
+- `ocr_engine=` to plug in any OCR backend (a callable: Pillow image -> text).
+- `ExtractionResult.ocr_pages` and `meta.ocr_pages` list the pages read by OCR. `docshape text` marks them `(OCR)`.
+- `docshape.testing.make_scan()` and `fake_ocr()` for offline tests of scanned input.
+- `examples/sample_scanned_invoice.pdf` and `examples/07_scanned_document.py`.
+
+### Changed
+
+- OCR pages are tagged `source="ocr"` in the prompt. The model corrects obvious OCR errors in values but quotes the OCR text exactly.
+- Evidence grounding now ignores all whitespace, not just repeated whitespace, so quotes still match OCR text that lost spaces. On the scanned sample invoice, grounding went from 9/12 to 12/12 fields.
+- Image files are now supported input. Before, they were rejected as unsupported.
+
 ## [0.1.1] - 2026-12-07
 
 ### Added

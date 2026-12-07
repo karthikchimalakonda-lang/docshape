@@ -38,6 +38,7 @@ Most PDF-to-LLM tools stop at "here is some Markdown" or "here is some JSON". In
 | LLM returns malformed or wrong-typed JSON | Validates against **your Pydantic model**. On failure, sends the exact errors back and retries. |
 | LLM invents a value that is not in the document | Asks for a **page + exact quote** per field, then **checks the quote against the PDF text**. Unverified fields are flagged. |
 | You need to know what to trust | Per-field `confidence`, `grounded`, and one `needs_review` flag to route work to humans. |
+| Scanned PDFs and phone photos | **Built-in local OCR** (`docshape[ocr]`). No system install, no cloud. Scanned pages are detected and read automatically. |
 | Locked into one vendor | Claude, OpenAI, **Ollama (local, free)**, or any function `fn(system, prompt) -> str`. |
 | Glue code for every project | One function, one CLI, built-in schemas for invoices, receipts, resumes and bank statements. |
 
@@ -45,7 +46,7 @@ Most PDF-to-LLM tools stop at "here is some Markdown" or "here is some JSON". In
 
 ```mermaid
 flowchart LR
-    A[PDF / TXT / MD] -->|pypdf| B[Pages with numbers]
+    A[PDF / image / TXT] -->|pypdf, or OCR for scans| B[Pages with numbers]
     S[Your Pydantic schema] --> P[Prompt]
     B --> P
     P --> L{{LLM: Claude / OpenAI / Ollama / custom}}
@@ -61,6 +62,7 @@ flowchart LR
 ```bash
 pip install "docshape[anthropic]"   # Claude (default provider)
 pip install "docshape[openai]"      # OpenAI, Ollama, vLLM, LM Studio, any OpenAI-compatible server
+pip install "docshape[ocr]"         # add OCR for scanned PDFs and images (local, no API)
 pip install "docshape[all]"         # everything
 ```
 
@@ -121,6 +123,7 @@ docshape extract invoice.pdf -s invoice -o invoice.json    # JSON to a file
 docshape extract ./inbox -s receipt -o ./out               # a whole folder, in parallel
 docshape extract po.pdf -s schemas.py:PurchaseOrder        # your own schema file
 docshape extract big.pdf -s invoice --pages 1-3            # only some pages
+docshape extract receipt.jpg -s receipt                    # scans and photos (needs [ocr])
 docshape extract ./inbox -s invoice --strict               # exit 3 if anything needs review
 docshape text invoice.pdf                                  # see the text the model sees
 docshape schemas                                           # list built-in schemas
@@ -148,19 +151,21 @@ Print any of them as JSON Schema with `docshape schemas invoice`. Copy one as a 
 | [CLI](docs/cli.md) | Every command, flag and exit code |
 | [Providers](docs/providers.md) | Claude, OpenAI, Ollama, custom functions, your own provider class |
 | [Writing schemas](docs/schemas.md) | Schema design that gives accurate results |
+| [OCR](docs/ocr.md) | Scanned PDFs, images, OCR modes, custom OCR engines |
 | [Architecture](docs/architecture.md) | Pipeline internals, grounding, retry loop |
 | [Troubleshooting](docs/troubleshooting.md) | Common errors and fixes |
 | [Examples](examples/) | Runnable scripts |
 
 ## Limits (today)
 
-- **Scanned PDFs** need OCR first (for example `ocrmypdf in.pdf out.pdf`). docshape tells you when a PDF has no text layer.
+- **OCR reads printed text well. Handwriting is unreliable.** OCR runs on the CPU, at about 5–10 seconds per page. Run `docshape text scan.pdf` to check what OCR read.
 - **Grounding is text-based.** A value that the model reformats (for example `14 Nov 2026` → `2026-11-14`) is still grounded, because the check uses the *quote*, not the value.
 - **Very long documents** are refused rather than silently truncated. Use `pages=` to choose what to read.
 
 ## Roadmap
 
-- [ ] Native PDF input for Claude (scanned documents, charts, handwriting)
+- [x] Built-in OCR for scanned PDFs and images (0.2.0)
+- [ ] Native PDF input for Claude (charts, handwriting)
 - [ ] Chunked extraction for very long documents
 - [ ] Async API
 - [ ] Bounding boxes for evidence (highlight the source in the PDF)

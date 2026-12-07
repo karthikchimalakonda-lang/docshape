@@ -2,7 +2,11 @@
 
 | Error / symptom | Cause | Fix |
 |---|---|---|
-| `has no extractable text. It may be a scanned image` | PDF has no text layer | `ocrmypdf in.pdf out.pdf`, then extract `out.pdf` |
+| `has no extractable text. It looks like a scan or an image` | No text layer, OCR not installed | `pip install "docshape[ocr]"` and run again |
+| `OCR found no text` | Blank page, or a very low-quality scan | Rescan at 200 DPI or more; check the page is not blank |
+| `has no text layer and OCR is off` | `--ocr never` / `ocr="never"` on a scan | Use `--ocr auto` |
+| Wrong text from a PDF that *has* a text layer | Broken text layer (bad export) | `--ocr always` / `ocr="always"` |
+| OCR is slow | OCR runs on the CPU, about 5–10 s per page | Select pages with `--pages`; run batches with `-c` |
 | `is password-protected` | Encrypted PDF | Decrypt first: `qpdf --decrypt --password=PW in.pdf out.pdf` |
 | `has N characters (limit ...)` | Document too long | Pass `pages="1-10"` / `--pages 1-10`, or raise `max_chars` |
 | `Anthropic authentication failed` | No credentials | `ant auth login`, or set `ANTHROPIC_API_KEY` |

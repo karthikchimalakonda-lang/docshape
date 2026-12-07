@@ -24,6 +24,7 @@ docshape extract INPUT [INPUT ...] -s SCHEMA [options]
 | `-s, --schema` | required | `invoice`, `receipt`, `resume`, `bank_statement`, `module:Class`, or `file.py:Class` |
 | `--llm` | `$DOCSHAPE_LLM` or `anthropic:claude-opus-5-5` | `provider:model` |
 | `-p, --pages` | all | Pages to read, for example `1-3,5` or `4-` |
+| `--ocr` | `auto` | `auto`: OCR scanned pages and images. `always`: OCR every page. `never`: off. Needs `docshape[ocr]`. |
 | `-i, --instructions` | — | Extra guidance for the model |
 | `--retries` | `2` | Retries on invalid output |
 | `-c, --concurrency` | `4` | Documents processed in parallel |
@@ -64,6 +65,12 @@ docshape extract ./receipts -s receipt --llm anthropic:claude-haiku-5-5 -c 8 -o 
 # Local model, first page only, extra guidance
 docshape extract cv.pdf -s resume --llm ollama:llama3.2 -p 1 -i "Skills are in the sidebar."
 
+# Folder of phone photos and scans (needs docshape[ocr])
+docshape extract ./receipts -s receipt -o ./out
+
+# PDF whose text layer is garbage: ignore it and OCR every page
+docshape extract bad-export.pdf -s invoice --ocr always
+
 # CI gate: fail the pipeline if anything is unverified
 docshape extract ./statements -s bank_statement -o ./out --strict
 ```
@@ -71,10 +78,10 @@ docshape extract ./statements -s bank_statement -o ./out --strict
 ## `docshape text`
 
 ```
-docshape text INPUT [-p PAGES]
+docshape text INPUT [-p PAGES] [--ocr auto|always|never]
 ```
 
-Prints each page under a `===== page N =====` header. Use it to debug poor extractions: if the value is not in this output, the model cannot see it.
+Prints each page under a `===== page N =====` header. Pages read by OCR show `===== page N (OCR) =====`. Use it to debug poor extractions: if the value is not in this output, the model cannot see it.
 
 ## `docshape schemas`
 

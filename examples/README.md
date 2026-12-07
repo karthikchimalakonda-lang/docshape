@@ -8,8 +8,9 @@
 | [04_local_ollama.py](04_local_ollama.py) | Fully local extraction with Ollama | No (local Ollama) |
 | [05_review_queue.py](05_review_queue.py) | Auto-approve vs. human review routing | Claude |
 | [06_custom_provider.py](06_custom_provider.py) | Plug in any LLM function | **No** (runs offline) |
+| [07_scanned_document.py](07_scanned_document.py) | Scanned PDF with built-in OCR | Claude (the OCR step runs offline) |
 
-`sample_invoice.pdf` is a fictional two-page invoice. Regenerate it with `python examples/make_sample_invoice.py`.
+`sample_invoice.pdf` is a fictional two-page invoice. `sample_scanned_invoice.pdf` is the same invoice as images only, like a scan. Regenerate both with `python examples/make_sample_invoice.py`.
 
 Run from the repository root:
 

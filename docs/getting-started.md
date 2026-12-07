@@ -14,7 +14,8 @@ pip install "docshape[anthropic]"
 |---|---|---|
 | `docshape[anthropic]` | `anthropic` SDK | You use Claude (the default) |
 | `docshape[openai]` | `openai` SDK | You use OpenAI, Ollama, vLLM or LM Studio |
-| `docshape[all]` | both | You switch between providers |
+| `docshape[ocr]` | RapidOCR, ONNX Runtime, pypdfium2 | You have scanned PDFs or images (see [OCR](ocr.md)) |
+| `docshape[all]` | all of the above | You want everything |
 
 Check the install:
 
@@ -42,11 +43,11 @@ docshape reads the PDF's text layer. Check what the model will see:
 docshape text invoice.pdf
 ```
 
-If this prints nothing, the PDF is a scanned image. Run OCR first:
+If docshape says the file has no extractable text, it is a scan or an image. Install OCR support, then run the same command again:
 
 ```bash
-pip install ocrmypdf
-ocrmypdf scanned.pdf searchable.pdf
+pip install "docshape[ocr]"
+docshape text scanned.pdf          # pages read by OCR show "(OCR)" in the header
 ```
 
 ## 4. Extract with a built-in schema

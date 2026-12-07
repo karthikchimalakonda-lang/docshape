@@ -1,5 +1,12 @@
-"""Regenerate examples/sample_invoice.pdf (a fictional two-page invoice)."""
+"""Regenerate the fictional two-page sample invoice.
 
+Writes two files:
+  sample_invoice.pdf          a normal PDF with a text layer
+  sample_scanned_invoice.pdf  the same pages as images only, like a scan
+                              (needs pip install "docshape[ocr]")
+"""
+
+import io
 from pathlib import Path
 
 from docshape.testing import make_text_pdf
@@ -38,8 +45,22 @@ Thank you for your business.
 
 def main() -> None:
     target = Path(__file__).with_name("sample_invoice.pdf")
-    target.write_bytes(make_text_pdf([PAGE_1, PAGE_2]))
+    data = make_text_pdf([PAGE_1, PAGE_2])
+    target.write_bytes(data)
     print(f"wrote {target}")
+
+    try:
+        import pypdfium2 as pdfium
+    except ImportError:
+        print('skipped the scanned copy: pip install "docshape[ocr]"')
+        return
+    pdf = pdfium.PdfDocument(data)
+    pages = [pdf[i].render(scale=200 / 72).to_pil().convert("L") for i in range(len(pdf))]
+    out = io.BytesIO()
+    pages[0].save(out, format="PDF", save_all=True, append_images=pages[1:], resolution=200)
+    scanned = target.with_name("sample_scanned_invoice.pdf")
+    scanned.write_bytes(out.getvalue())
+    print(f"wrote {scanned}")
 
 
 if __name__ == "__main__":

@@ -38,6 +38,7 @@ extract(
 | `low_confidence(threshold=0.7)` | `list[str]` | Fields below the threshold |
 | `needs_review` | `bool` | Any ungrounded or low-confidence field |
 | `document`, `pages` | `str`, `list[int]` | What was read |
+| `ocr_pages` | `list[int]` | Pages whose text came from OCR (empty for text PDFs) |
 | `provider`, `model` | `str` | What answered |
 | `attempts` | `int` | LLM calls used (1 = first try) |
 | `input_tokens`, `output_tokens` | `int` | Summed over attempts |
@@ -75,8 +76,16 @@ One bad file does not stop the batch. Extra keyword arguments go to `extract()`.
 from docshape import load_document
 
 doc = load_document("report.pdf", pages="1-2")
-doc.page_count, doc.text, doc.page(1).text, doc.metadata
+doc.page_count, doc.text, doc.page(1).text, doc.metadata, doc.ocr_pages
 ```
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `pages` | all | `"1-3,5"` or a list of numbers |
+| `ocr` | `"auto"` | `"auto"`, `"always"` or `"never"`. See [OCR](ocr.md). |
+| `ocr_engine` | RapidOCR | Any callable: Pillow image -> text |
+
+`extract()` and `extract_many()` accept `ocr=` and `ocr_engine=` too.
 
 Use it to inspect input, or to build a `Document` once and pass it to `extract()` many times with different schemas.
 

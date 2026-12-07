@@ -131,6 +131,23 @@ docshape schemas                                           # list built-in schem
 
 Full reference: [docs/cli.md](docs/cli.md).
 
+## Scanned documents and photos
+
+Scanned PDFs and images go through built-in OCR. It runs on your machine, with no extra programs to install:
+
+```bash
+pip install "docshape[ocr]"
+docshape extract scanned_invoice.pdf -s invoice     # scanned pages are detected automatically
+docshape text scanned_invoice.pdf                   # see what OCR read
+```
+
+<p align="center">
+  <img alt="docshape reading a scanned, image-only invoice with OCR" src="https://raw.githubusercontent.com/karthikchimalakonda-lang/docshape/main/docs/assets/ocr_demo.gif" width="760">
+  <br><sub>A real run on <a href="https://github.com/karthikchimalakonda-lang/docshape/blob/main/examples/sample_scanned_invoice.pdf">examples/sample_scanned_invoice.pdf</a>, which has no text layer. Regenerate with <code>scripts/make_ocr_demo_gif.py</code>.</sub>
+</p>
+
+Quotes are checked against the OCR text, so grounding and `needs_review` work the same as for normal PDFs. See [docs/ocr.md](docs/ocr.md).
+
 ## Built-in schemas
 
 | Name | Use for |

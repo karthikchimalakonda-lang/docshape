@@ -10,6 +10,8 @@ docshape extract receipt_photo.jpg -s receipt
 
 No other step is needed. Scanned pages are detected and read automatically.
 
+![docshape reading a scanned, image-only invoice with OCR](https://raw.githubusercontent.com/karthikchimalakonda-lang/docshape/main/docs/assets/ocr_demo.gif)
+
 ## How it works
 
 ```

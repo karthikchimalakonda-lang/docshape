@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Added
 
 - Built-in OCR for scanned PDFs and images (PNG, JPEG, TIFF, BMP, WebP). Install with `pip install "docshape[ocr]"`. It runs locally with RapidOCR on ONNX Runtime, with no system packages and no cloud calls.
@@ -13,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `ExtractionResult.ocr_pages` and `meta.ocr_pages` list the pages read by OCR. `docshape text` marks them `(OCR)`.
 - `docshape.testing.make_scan()` and `fake_ocr()` for offline tests of scanned input.
 - `examples/sample_scanned_invoice.pdf` and `examples/07_scanned_document.py`.
+- OCR demo GIF in the README, replaying a real OCR run on the scanned sample (`scripts/make_ocr_demo_gif.py`).
 
 ### Changed
 
@@ -46,6 +49,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `docshape.testing`: `make_text_pdf()` and `fake_llm()` for offline tests.
 - Clear errors for scanned, encrypted, missing, unsupported and over-long documents.
 
-[Unreleased]: https://github.com/karthikchimalakonda-lang/docshape/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/karthikchimalakonda-lang/docshape/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/karthikchimalakonda-lang/docshape/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/karthikchimalakonda-lang/docshape/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/karthikchimalakonda-lang/docshape/releases/tag/v0.1.0

@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-07
+
+### Added
+
+- Demo GIF in the README, replaying a real extraction of the sample invoice. It also shows on PyPI.
+- `scripts/make_demo_gif.py` to regenerate the GIF from recorded output.
+
+### Changed
+
+- The release workflow skips files already on PyPI, so re-running a release is safe.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added
@@ -20,5 +31,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `docshape.testing`: `make_text_pdf()` and `fake_llm()` for offline tests.
 - Clear errors for scanned, encrypted, missing, unsupported and over-long documents.
 
-[Unreleased]: https://github.com/karthikchimalakonda-lang/docshape/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/karthikchimalakonda-lang/docshape/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/karthikchimalakonda-lang/docshape/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/karthikchimalakonda-lang/docshape/releases/tag/v0.1.0
